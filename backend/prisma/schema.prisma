@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("ALUNO")
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  contents      Content[]
+  submissions   Submission[]
+  progress      Progress[]
+  supportFiles  SupportFile[]
+  enrollments   Enrollment[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Discipline {
+  id          String   @id @default(uuid())
+  name        String
+  code        String   @unique
+  description String?
+  semester    Int?
+  year        Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  contents     Content[]
+  enrollments  Enrollment[]
+
+  @@index([code])
+  @@index([semester, year])
+}
+
+model Enrollment {
+  id           String   @id @default(uuid())
+  studentId    String
+  student      User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  disciplineId String
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  enrolledAt   DateTime @default(now())
+
+  @@unique([studentId, disciplineId])
+  @@index([studentId])
+  @@index([disciplineId])
+}
+
+model Content {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  category     String
+  tags         String   @default("[]")
+  status       String   @default("RASCUNHO")
+  disciplineId String
+  authorId     String
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)
+  author       User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  publishedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions    Session[]
+  submissions Submission[]
+  progress    Progress[]
+
+  @@index([disciplineId])
+  @@index([authorId])
+  @@index([category])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  order       Int      @default(0)
+  contentId   String
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  status      String   @default("RASCUNHO")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  supportFiles SupportFile[]
+  links        Link[]
+  progress     Progress[]
+
+  @@index([contentId])
+  @@index([order])
+}
+
+model Link {
+  id          String   @id @default(uuid())
+  title       String
+  url         String
+  sessionId   String
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+model SupportFile {
+  id           String   @id @default(uuid())
+  originalName String
+  storedName   String
+  mimeType     String
+  size         Int
+  checksum     String
+  category     String   @default("OUTRO")
+  mandatory    Boolean  @default(false)
+  visible      Boolean  @default(true)
+  sessionId    String
+  session      Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([category])
+  @@index([mandatory])
+}
+
+model Submission {
+  id          String   @id @default(uuid())
+  contentId   String
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status      String   @default("SUBMETIDO")
+  receiptHash String
+  receiptPath String?
+  receiptData String
+  submittedAt DateTime @default(now())
+  evaluatedAt DateTime?
+  grade       Float?
+  feedback    String?
+
+  @@unique([contentId, studentId])
+  @@index([studentId])
+  @@index([contentId])
+  @@index([receiptHash])
+
+  files SubmissionFile[]
+}
+
+model SubmissionFile {
+  id           String   @id @default(uuid())
+  originalName String
+  storedName   String
+  mimeType     String
+  size         Int
+  checksum     String
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([submissionId])
+}
+
+model Progress {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  completed Boolean  @default(false)
+  viewedAt  DateTime @default(now())
+
+  @@unique([userId, sessionId])
+  @@index([userId])
+  @@index([contentId])
+}

@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: hub-conhecimento-academico
+    runtime: node
+    plan: free
+    buildCommand: >
+      cd frontend && npm install && npm run build &&
+      cd ../backend && npm install && npx prisma generate && npm run build
+    startCommand: cd backend && npx prisma db push --accept-data-loss && node dist/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:./prisma/dev.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: UPLOAD_DIR
+        value: ./src/uploads
+      - key: RECEIPT_DIR
+        value: ./src/receipts
+      - key: CORS_ORIGIN
+        value: "*"
